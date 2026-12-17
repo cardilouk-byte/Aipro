@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from typing import Protocol
 
 from gayb.context.builder import ContextBuilder
-from gayb.intelligence.providers.base import Provider
+from gayb.intelligence.providers.base import Provider, TaskType
 from gayb.intelligence.router import build_provider_order, classify
 from gayb.memory.conversations import ConversationStore
 from gayb.memory.vector_store import VectorStore
@@ -50,6 +50,34 @@ class Orchestrator:
                 health[name] = False
         return health
 
+    async def _research(self, user_text: str) -> str:
+        """Recherche web réelle ; en cas d'échec, l'utilisateur est informé (aucun silence)."""
+        from gayb.web.search import WebError, WebSearch
+
+        try:
+            results = await WebSearch().search(user_text, max_results=3)
+        except WebError as exc:
+            logger.info("Recherche web indisponible : %s", exc)
+            return (
+                "[Recherche Internet indisponible cette session : réponds uniquement à partir "
+                "de tes connaissances internes en le signalant explicitement, avec leur date limite.]"
+            )
+        if not results["results"]:
+            return (
+                "[Recherche effectuée sans résultat exploitable : réponds depuis tes connaissances "
+                "internes en le signalant explicitement.]"
+            )
+        lines = [
+            f"- {item['title']} ({item['url']}) : {item['snippet']}"
+            for item in results["results"]
+        ]
+        return (
+            f"[Recherche Internet effectuée le {results['searched_at']}. Résultats à citer "
+            "comme sources externes, jamais comme connaissance interne :\n"
+            + "\n".join(lines)
+            + "]"
+        )
+
     async def respond(
         self, conversation_id: str, user_text: str
     ) -> AsyncIterator[dict]:
@@ -72,7 +100,14 @@ class Orchestrator:
         }
 
         context = ContextBuilder(settings, self.conversations, self.vector_store)
+        search_note = ""
+        if task is TaskType.RESEARCH:
+            search_note = await self._research(user_text)
+            if search_note:
+                yield {"type": "status", "state": "searching"}
         messages = await context.build(conversation_id, user_text, task)
+        if search_note:
+            messages[0].content += "\n\n" + search_note
 
         failures: list[str] = []
         for name in decision.provider_order:

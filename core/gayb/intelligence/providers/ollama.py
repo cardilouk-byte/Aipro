@@ -102,3 +102,40 @@ class OllamaProvider(Provider):
                 return resp.json().get("embedding")
         except httpx.HTTPError:
             return None
+
+    def _stream_chat_vision(self, model: str, prompt: str, image_bytes: bytes):
+        """Flux de chat avec image (base64) pour le moteur de vision."""
+        import base64 as _base64
+
+        payload = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": prompt,
+                    "images": [_base64.b64encode(image_bytes).decode("ascii")],
+                }
+            ],
+            "stream": True,
+        }
+
+        async def _generator() -> AsyncIterator[str]:
+            async with httpx.AsyncClient(timeout=180.0) as client, client.stream(
+                "POST", f"{self.base_url}/api/chat", json=payload
+            ) as resp:
+                if resp.status_code != 200:
+                    body = (await resp.aread()).decode("utf-8", "replace")
+                    raise RuntimeError(f"Ollama a répondu {resp.status_code} : {body[:300]}")
+                async for line in resp.aiter_lines():
+                    if not line.strip():
+                        continue
+                    data = json.loads(line)
+                    if data.get("error"):
+                        raise RuntimeError(f"Erreur Ollama : {data['error']}")
+                    content = data.get("message", {}).get("content", "")
+                    if content:
+                        yield content
+                    if data.get("done"):
+                        break
+
+        return _generator()

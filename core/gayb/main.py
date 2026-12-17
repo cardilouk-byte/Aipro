@@ -10,7 +10,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from gayb import __version__, config
-from gayb.api import chat, memory_api, models_api, system_api
+from gayb.api import (
+    accounting_api,
+    chat,
+    memory_api,
+    models_api,
+    system_api,
+    tools_api,
+    vision_api,
+    voice_api,
+    web_api,
+)
 from gayb.logging_setup import setup_logging
 from gayb.runtime import get_runtime
 
@@ -34,6 +44,11 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(memory_api.router)
     app.include_router(models_api.router)
+    app.include_router(tools_api.router)
+    app.include_router(accounting_api.router)
+    app.include_router(voice_api.router)
+    app.include_router(vision_api.router)
+    app.include_router(web_api.router)
 
     @app.on_event("startup")
     async def startup() -> None:
