@@ -24,7 +24,7 @@ def test_summary_too_short_conversation(app_client: TestClient, runtime_with_fak
 
 
 def test_summary_without_provider_is_explicit(app_client: TestClient, runtime_with_fake):
-    from tests.conftest import FakeProvider
+    from conftest import FakeProvider
 
     created = app_client.post("/chat/conversations").json()
     app_client.post("/chat", json={"message": "Bonjour", "conversation_id": created["conversation_id"]})
