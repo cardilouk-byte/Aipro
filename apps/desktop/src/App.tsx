@@ -1,0 +1,41 @@
+/** Racine applicative : navigation, layout futuriste, état partagé. */
+
+import { useState } from "react";
+import { Sidebar } from "./components/Sidebar";
+import { AssistantPage } from "./pages/AssistantPage";
+import { ConversationsPage } from "./pages/ConversationsPage";
+import { HomePage } from "./pages/HomePage";
+import { MemoryPage } from "./pages/MemoryPage";
+import { ModelsPage } from "./pages/ModelsPage";
+import { SecurityPage } from "./pages/SecurityPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { AppProvider, useApp } from "./state/appState";
+
+function Shell() {
+  const [page, setPage] = useState("home");
+  const { state } = useApp();
+
+  return (
+    <div className="app-shell">
+      <Sidebar active={page} onNavigate={setPage} />
+      <main className="content">
+        {page === "home" && <HomePage onNavigate={setPage} />}
+        {page === "assistant" && <AssistantPage />}
+        {page === "conversations" && <ConversationsPage />}
+        {page === "memory" && <MemoryPage />}
+        {page === "models" && <ModelsPage />}
+        {page === "settings" && <SettingsPage />}
+        {page === "security" && <SecurityPage />}
+      </main>
+      <div className="hud-glow" data-state={state.avatarState} />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
+}
