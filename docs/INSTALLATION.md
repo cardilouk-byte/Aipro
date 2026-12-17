@@ -65,13 +65,30 @@ curl http://127.0.0.1:11434/api/tags
 L'interface `Modèles IA` reflète exactement cette liste ; un modèle absent y
 apparaît comme indisponible.
 
-## 5. Mode connecté (optionnel)
+## 5. Voix (phase 4, optionnel mais recommandé)
+
+```bash
+cd core
+pip install -e ".[voice]"     # faster-whisper + pyttsx3
+```
+
+- Premier lancement de Whisper : téléchargement du modèle choisi (tiny/base).
+- Windows : voix SAPI natives disponibles ; Linux : `apt install espeak`.
+- Vérification : `GET http://127.0.0.1:8741/voice/status` → `stt.available`,
+  `tts.available`. Sans backend, l'interface affiche la procédure exacte.
+
+## 6. Vision (phase 5)
+
+Installez un modèle de vision : `ollama pull qwen2.5vl:7b` (ou `llava:7b`).
+Vérification : `GET /vision/status` → modèle détecté automatiquement.
+
+## 7. Mode connecté (optionnel)
 
 **Paramètres → Fournisseurs** : collez la clé Gemini, Anthropic ou Groq de votre
 choix. Les clés sont stockées localement (`~/.gayb/settings.json`, chmod 600),
 masquées en lecture (`…`) et transmises uniquement au fournisseur concerné.
 
-## 6. Données, sauvegarde et restauration
+## 8. Données, sauvegarde et restauration
 
 Tout l'état utilisateur est dans `~/.gayb/` :
 
@@ -84,7 +101,7 @@ Tout l'état utilisateur est dans `~/.gayb/` :
 Restauration : réinstaller l'application, puis recopier le dossier `~/.gayb/`.
 La mémoire est aussi exportable en JSON depuis **Mémoire → Exporter**.
 
-## 7. Désinstallation
+## 9. Désinstallation
 
 Supprimer le dossier d'installation Windows (désinstallateur NSIS) et, si
 souhaité, `~/.gayb/` pour effacer toutes les données locales.

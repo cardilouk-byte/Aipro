@@ -64,6 +64,8 @@ export class AvatarEngine {
   private blinkStartedAt: number | null = null;
   private speakingUntil = 0;
   private timeline: VisemeTimeline | null = null;
+  private audioEnvelope: number[] | null = null;
+  private audioFrameMs = 50;
   private speechStartedAt = 0;
   private gazeTarget: GazeTarget = { yaw: 0, pitch: 0 };
   private eyeContactUntil = 0;
@@ -131,6 +133,16 @@ export class AvatarEngine {
     this.speechStartedAt = this.time;
     this.speakingUntil = this.time + this.timeline.totalDuration / 1000;
     return this.timeline.totalDuration;
+  }
+
+  /** Lipsync piloté par l'enveloppe d'amplitude réelle d'un WAV (phase 4). */
+  speakWithEnvelope(envelope: number[], frameMs: number): number {
+    this.audioEnvelope = envelope;
+    this.audioFrameMs = frameMs;
+    this.timeline = null;
+    this.speechStartedAt = this.time;
+    this.speakingUntil = this.time + (envelope.length * frameMs) / 1000;
+    return this.speakingUntil - this.time;
   }
 
   stopSpeaking(): void {
@@ -229,6 +241,18 @@ export class AvatarEngine {
   }
 
   private updateSpeech(): void {
+    if (this.audioEnvelope && this.time < this.speakingUntil) {
+      const index = Math.floor(((this.time - this.speechStartedAt) * 1000) / this.audioFrameMs);
+      const level = this.audioEnvelope[Math.min(index, this.audioEnvelope.length - 1)] ?? 0;
+      this.mouthOpenness = Math.min(1, level * 1.35);
+      this.mouthWidth = 0.5 + level * 0.3;
+      return;
+    }
+    if (this.audioEnvelope && this.time >= this.speakingUntil) {
+      this.audioEnvelope = null;
+      this.mouthOpenness = 0.05;
+      this.mouthWidth = 0.5;
+    }
     if (this.timeline && this.time < this.speakingUntil) {
       const elapsedMs = (this.time - this.speechStartedAt) * 1000;
       const sample = sampleViseme(this.timeline, elapsedMs);

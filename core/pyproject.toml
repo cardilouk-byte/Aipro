@@ -12,6 +12,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.4"]
+voice = ["faster-whisper>=1.0", "pyttsx3>=2.90"]
 
 [build-system]
 requires = ["setuptools>=68"]

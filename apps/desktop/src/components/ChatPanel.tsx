@@ -9,6 +9,7 @@ interface ChatPanelProps {
   conversationId: string | null;
   onConversationCreated: (id: string) => void;
   onSpeak?: (text: string) => void;
+  pendingMessage?: { text: string; nonce: number } | null;
 }
 
 interface Bubble extends Message {
@@ -29,7 +30,7 @@ const STATE_LABEL: Record<string, string> = {
   idle: "Prêt",
 };
 
-export function ChatPanel({ conversationId, onConversationCreated, onSpeak }: ChatPanelProps) {
+export function ChatPanel({ conversationId, onConversationCreated, onSpeak, pendingMessage }: ChatPanelProps) {
   const { state, dispatch } = useApp();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [input, setInput] = useState("");
@@ -37,18 +38,26 @@ export function ChatPanel({ conversationId, onConversationCreated, onSpeak }: Ch
   const [statusText, setStatusText] = useState<string | null>(null);
   const [error, setError] = useState<{ failures: string[]; remedy: string } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
+  const sendRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [bubbles]);
 
-  const send = async () => {
-    const text = input.trim();
-    if (!text || busy) return;
+  useEffect(() => {
+    if (!pendingMessage || !pendingMessage.text.trim()) return;
+    sendRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingMessage?.nonce]);
+
+  const send = async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
+    if (!text || busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     setBusy(true);
     setInput("");
-    dispatch({ type: "setAvatarState", state: "thinking" });
 
     let convId = conversationId;
     if (!convId) {
@@ -57,6 +66,7 @@ export function ChatPanel({ conversationId, onConversationCreated, onSpeak }: Ch
       onConversationCreated(convId);
       dispatch({ type: "setActiveConversation", id: convId });
     }
+    dispatch({ type: "setAvatarState", state: "thinking" });
 
     setBubbles((prev) => [
       ...prev,
@@ -106,10 +116,13 @@ export function ChatPanel({ conversationId, onConversationCreated, onSpeak }: Ch
       setError({ failures: [String(exc)], remedy: "Vérifiez que GAYB CORE est lancé (uvicorn gayb.main:app)." });
       dispatch({ type: "setAvatarState", state: "error" });
     } finally {
+      busyRef.current = false;
       setBusy(false);
       setTimeout(() => dispatch({ type: "setAvatarState", state: state.avatarState === "error" ? "error" : "idle" }), 2500);
     }
   };
+
+  sendRef.current = () => void send(pendingMessage?.text);
 
   return (
     <section className="chat-panel">

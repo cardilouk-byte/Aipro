@@ -8,9 +8,13 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", label: "Accueil", hint: "Vue d'ensemble et diagnostic" },
-  { key: "assistant", label: "Assistant", hint: "Conversation avec GAYB" },
+  { key: "assistant", label: "Assistant", hint: "Conversation, micro et voix" },
   { key: "conversations", label: "Conversations", hint: "Historique persistant" },
   { key: "memory", label: "Mémoire", hint: "Mémoire structurée et recherche" },
+  { key: "vision", label: "Vision", hint: "Caméra et analyse d'images locale" },
+  { key: "search", label: "Recherche", hint: "Recherche Internet avec sources" },
+  { key: "accounting", label: "Comptabilité", hint: "Écritures, balance, états (HTG/USD/EUR)" },
+  { key: "files", label: "Fichiers", hint: "Zone autorisée, permissions" },
   { key: "models", label: "Modèles IA", hint: "Moteurs locaux et cloud" },
   { key: "settings", label: "Paramètres", hint: "Fournisseurs et routage" },
   { key: "security", label: "Sécurité", hint: "Journal d'audit et permissions" },
@@ -46,7 +50,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
         ))}
       </ul>
       <div className="sidebar-note">
-        Phases 4–9 (voix, vision, expertises, mobile) sont planifiées : voir docs/PHASES.md.
+        Phase 8 (mobile) et l'installateur signé sont documentés : voir docs/PHASES.md.
         Aucun module n'est simulé.
       </div>
     </nav>

@@ -174,3 +174,174 @@ export function updateSettings(settings: Partial<GaybSettings>): Promise<GaybSet
 export function getAudit(limit = 200): Promise<{ entries: AuditEntry[] }> {
   return jsonFetch(`/audit?limit=${limit}`);
 }
+
+// ---- Voix (phase 4) ----
+
+export function voiceStatus(): Promise<{
+  stt: { available: boolean; remedy: string };
+  tts: { available: boolean; remedy: string };
+}> {
+  return jsonFetch("/voice/status");
+}
+
+export async function transcribeAudio(
+  blob: Blob,
+  language?: string
+): Promise<{ text: string; language: string }> {
+  const query = language ? `?language=${encodeURIComponent(language)}` : "";
+  const response = await fetch(`${CORE_URL}/voice/transcribe${query}`, {
+    method: "POST",
+    body: blob,
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail.slice(0, 400));
+  }
+  return response.json();
+}
+
+export interface SpeakResult {
+  url: string;
+  envelope: number[];
+  frameMs: number;
+  revoke: () => void;
+}
+
+export async function speakText(text: string): Promise<SpeakResult> {
+  const response = await fetch(`${CORE_URL}/voice/speak`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail.slice(0, 400));
+  }
+  const frameMs = Number(response.headers.get("X-Frame-Ms") ?? "50");
+  const envelope = (response.headers.get("X-Envelope") ?? "")
+    .split(",")
+    .filter(Boolean)
+    .map(Number);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  return { url, envelope, frameMs, revoke: () => URL.revokeObjectURL(url) };
+}
+
+// ---- Vision (phase 5) ----
+
+export function visionStatus(): Promise<{ available: boolean; model: string | null; remedy: string }> {
+  return jsonFetch("/vision/status");
+}
+
+export function visionAnalyze(
+  imageBase64: string,
+  question: string
+): Promise<{ model: string; analysis: string }> {
+  return jsonFetch("/vision/analyze", {
+    method: "POST",
+    body: JSON.stringify({ image_base64: imageBase64, question }),
+  });
+}
+
+// ---- Recherche web (phase 7) ----
+
+export function webSearch(
+  q: string,
+  maxResults = 6
+): Promise<{ results: { title: string; url: string; snippet: string }[]; note: string }> {
+  return jsonFetch(`/web/search?q=${encodeURIComponent(q)}&max_results=${maxResults}`);
+}
+
+export function webFetch(url: string): Promise<{ text: string; truncated: boolean }> {
+  return jsonFetch("/web/fetch", { method: "POST", body: JSON.stringify({ url }) });
+}
+
+// ---- Comptabilité (phase 6) ----
+
+export interface JournalLinePayload {
+  account: string;
+  label?: string;
+  debit?: number | string;
+  credit?: number | string;
+}
+
+export interface JournalEntryPayload {
+  date: string;
+  reference: string;
+  currency: string;
+  narrative: string;
+  lines: JournalLinePayload[];
+}
+
+export function postJournalEntry(entry: JournalEntryPayload): Promise<{ posted: boolean; total_htg: string }> {
+  return jsonFetch("/accounting/entries", { method: "POST", body: JSON.stringify(entry) });
+}
+
+export function getJournal(): Promise<ReturnType<typeof Object>> {
+  return jsonFetch("/accounting/journal");
+}
+
+export function getTrialBalance(): Promise<{
+  rows: { account: string; name: string; debit_htg: string; credit_htg: string; balance_htg: string }[];
+  total_debit_htg: string;
+  total_credit_htg: string;
+  balanced: boolean;
+  rates_note: string;
+}> {
+  return jsonFetch("/accounting/trial-balance");
+}
+
+export function getIncomeStatement(): Promise<{
+  charges_htg: string;
+  produits_htg: string;
+  resultat_htg: string;
+  resultat_label: string;
+  formula: string;
+}> {
+  return jsonFetch("/accounting/income-statement");
+}
+
+export function getBalanceSheet(): Promise<{
+  actif_htg: string;
+  passif_htg: string;
+  equilibre: boolean;
+  formula: string;
+}> {
+  return jsonFetch("/accounting/balance-sheet");
+}
+
+export function setAccountingRate(code: string, htgPerUnit: string): Promise<{ ok: boolean }> {
+  return jsonFetch("/accounting/rates", {
+    method: "POST",
+    body: JSON.stringify({ code, htg_per_unit: htgPerUnit }),
+  });
+}
+
+// ---- Outils fichiers + calculs (phase 6) ----
+
+export function fsList(path = "."): Promise<{ items: { name: string; type: string; size: number | null }[] }> {
+  return jsonFetch("/tools/fs/list", { method: "POST", body: JSON.stringify({ path }) });
+}
+
+export function fsRead(path: string): Promise<{ path: string; size: number; text: string }> {
+  return jsonFetch("/tools/fs/read", { method: "POST", body: JSON.stringify({ path }) });
+}
+
+export function fsWrite(path: string, content: string, confirmed: boolean): Promise<{ ok?: boolean }> {
+  return jsonFetch("/tools/fs/write", {
+    method: "POST",
+    body: JSON.stringify({ path, content, confirmed }),
+  });
+}
+
+export function fsDelete(path: string, confirmed: boolean): Promise<{ ok?: boolean }> {
+  return jsonFetch("/tools/fs/delete", { method: "POST", body: JSON.stringify({ path, confirmed }) });
+}
+
+export function fsRoot(): Promise<{ root: string }> {
+  return jsonFetch("/tools/fs/root");
+}
+
+export function calculateExpression(expression: string): Promise<{ result_str: string; expression: string }> {
+  return jsonFetch("/tools/calculate", { method: "POST", body: JSON.stringify({ expression }) });
+}
