@@ -2,6 +2,8 @@
 
 Intelligence artificielle personnelle multimodale — assistant autonome local-first.
 
+[![CI](https://github.com/cardilouk-byte/Aipro/actions/workflows/ci.yml/badge.svg)](https://github.com/cardilouk-byte/Aipro/actions/workflows/ci.yml)
+
 > **GAYB AI — Une intelligence artificielle. Un visage. Une voix. Une mémoire. Un véritable compagnon numérique.**
 
 ## État du projet
@@ -10,24 +12,30 @@ Le développement suit les phases définies dans le cahier des charges (voir `do
 
 | Phase | Contenu | État |
 |-------|---------|------|
-| 1 | Fondations : architecture, interface principale, configuration, journalisation | en cours |
-| 2 | Intelligence : GAYB CORE, multi-modèles (Ollama local + cloud), mémoire persistante | en cours |
-| 3 | Avatar robotique 3D : rendu, animation faciale, visèmes, suivi du regard, états | en cours |
-| 4–9 | Voix, vision, outils/expertise, Internet, mobile, tests & distribution | planifiées |
+| 1 | Fondations : architecture, interface principale, configuration, journalisation | ✅ |
+| 2 | Intelligence : GAYB CORE, multi-modèles (Ollama local + cloud), mémoire persistante | ✅ |
+| 3 | Avatar robotique 3D : rendu, animation faciale, visèmes, suivi du regard, états | ✅ |
+| 4 | Voix : STT/TTS locaux, interruption, lipsync piloté par l'audio | ✅ |
+| 5 | Vision : caméra + analyse d'images par modèle local | ✅ |
+| 6 | Outils & expertises : comptabilité multi-devise, fichiers, calculs, projets | ✅ |
+| 7 | Internet : recherche avec sources, intégrée à l'orchestrateur | ✅ |
+| 8 | Mobile : squelette Flutter (à compiler avec le SDK Flutter) | ◐ |
+| 9 | Distribution : CI, installateur NSIS (à exécuter sur Windows) | ◐ |
+
+Les états détaillés et les tests d'acceptation (Partie 18) sont dans
+`docs/PHASES.md` et `docs/TESTS_ACCEPTATION.md`. Aucune capacité n'est simulée.
 
 ## Structure (Partie 12.2 du cahier des charges)
 
 ```
 GAYB_AI/
 ├── apps/desktop/     Application Windows (Tauri 2 + React + TypeScript + Rust)
-├── core/             GAYB CORE ENGINE (Python + FastAPI) : intelligence, mémoire, orchestration
+├── apps/mobile/      Application Android/iOS (Flutter, à générer/compiler — phase 8)
+├── core/             GAYB CORE ENGINE (Python + FastAPI) : intelligence, mémoire, voix, vision
 ├── avatar/           Spécifications du module avatar (implémentation : apps/desktop/src/avatar)
-├── vision/ audio/    Modules des phases 5 et 4 (documentés, implémentation à venir)
-├── models/           Configuration des modèles locaux et cloud
-├── tools/ expertise/ Modules des phases 6–7 (documentés, implémentation à venir)
-├── security/ storage/ Conventions de sécurité et de stockage
-├── docs/             Documentation technique et d'installation
-└── tests/            Tests d'intégration transverses
+├── docs/             Architecture, phases, installation, guide utilisateur, tests d'acceptation
+├── installers/       Procédure d'installation/distribution (NSIS, signature)
+└── .github/          CI : ruff + pytest (core), tsc + vitest + build (interface)
 ```
 
 ## Démarrage rapide (développement)
@@ -36,7 +44,7 @@ GAYB_AI/
 # 1. GAYB CORE (backend local, port 8741)
 cd core
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -e ".[dev,voice]"
 uvicorn gayb.main:app --host 127.0.0.1 --port 8741
 
 # 2. Interface (Tauri 2 / Vite)
@@ -47,7 +55,15 @@ npm run tauri dev    # mode application native Windows
 ```
 
 GAYB CORE fonctionne sans Internet s'il détecte un modèle local (Ollama). L'assistant de
-diagnostic (`GET /diagnostics`) indique précisément ce qui manque et comment le corriger.
+diagnostic (page Accueil, ou `GET /diagnostics`) indique précisément ce qui manque et comment
+le corriger.
+
+## Documentation
+
+- **Utilisateur** : `docs/USER_GUIDE.md`
+- **Technique** : `docs/ARCHITECTURE.md`
+- **Installation et modèles locaux** : `docs/INSTALLATION.md`
+- **Sauvegarde/restauration** : `docs/INSTALLATION.md` §8
 
 ## Licences et limites
 

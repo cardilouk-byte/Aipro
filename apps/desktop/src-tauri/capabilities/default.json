@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions minimales : l'interface communique avec GAYB CORE via HTTP local.",
+  "windows": ["main"],
+  "permissions": ["core:default", "opener:default"]
+}
