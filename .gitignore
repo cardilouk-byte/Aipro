@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Données locales (jamais versionnées : mémoire, clés, journaux)
+*.db
+*.sqlite3
+data/
+logs/
+*.log
+.env
+.env.*
+secrets.json
+
+# Modèles IA locaux
+models/local/*.gguf
+models/local/bin/
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
