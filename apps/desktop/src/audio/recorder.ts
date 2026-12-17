@@ -42,7 +42,7 @@ export class WavRecorder {
 }
 
 /** Décode n'importe quel format navigateur et ré-encode en WAV PCM16 mono. */
-async function encodeWav(raw: Blob): Promise<Blob> {
+export async function encodeWav(raw: Blob): Promise<Blob> {
   const AudioCtx = window.AudioContext;
   const context = new AudioCtx();
   try {

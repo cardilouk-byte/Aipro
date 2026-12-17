@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 from typing import Protocol
 
 from gayb.context.builder import ContextBuilder
-from gayb.intelligence.providers.base import Provider, TaskType
+from gayb.intelligence.providers.base import ChatMessage, Provider, TaskType
 from gayb.intelligence.router import build_provider_order, classify
 from gayb.memory.conversations import ConversationStore
 from gayb.memory.vector_store import VectorStore
@@ -77,6 +77,48 @@ class Orchestrator:
             + "\n".join(lines)
             + "]"
         )
+
+    async def summarize_text(self, text: str) -> tuple[str, str]:
+        """Résume un texte via le premier fournisseur disponible (Partie 4.1).
+
+        Aucun faux résumé : sans moteur disponible, une erreur explicite avec
+        remède est levée.
+        """
+        settings = self.settings.get()
+        available = await self._health()
+        decision = build_provider_order(
+            TaskType.CONVERSATION, self.providers, available, prefer_local=settings["routing"]["prefer_local"]
+        )
+        failures: list[str] = []
+        for name in decision.provider_order:
+            if not available.get(name):
+                continue
+            try:
+                answer = await self.providers[name].generate(
+                    [
+                        ChatMessage(
+                            role="system",
+                            content=(
+                                "Tu résumes des conversations d'un assistant IA. Produis 3 à 5 "
+                                "puces concises : sujet, décisions, informations à retenir. "
+                                "N'invente rien."
+                            ),
+                        ),
+                        ChatMessage(role="user", content=text),
+                    ]
+                )
+            except Exception as exc:  # noqa: BLE001 — on tente le fournisseur suivant
+                failures.append(f"{name} : {exc}")
+                continue
+            if answer.strip():
+                return answer.strip(), name
+            failures.append(f"{name} : réponse vide.")
+        remedy = (
+            "Aucun moteur IA disponible pour résumer. " + "; ".join(failures)
+            if failures
+            else "Aucun moteur IA disponible pour résumer."
+        )
+        raise RuntimeError(remedy)
 
     async def respond(
         self, conversation_id: str, user_text: str

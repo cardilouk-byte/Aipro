@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from gayb.intelligence.providers.base import Provider, ProviderHealth
+
 os.environ.setdefault("GAYB_DATA_DIR", "")
 
 
@@ -27,3 +29,34 @@ def app_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     app = create_app()
     with TestClient(app) as client:
         yield client
+
+
+class FakeProvider(Provider):
+    name = "fake"
+    kind = "local"
+
+    def __init__(self, available: bool = True, reply: str = "Réponse générée."):
+        self.available = available
+        self.reply = reply
+
+    async def health(self) -> ProviderHealth:
+        return ProviderHealth(available=self.available, detail="ok" if self.available else "hors service")
+
+    def supports(self, task) -> bool:
+        return True
+
+    async def stream(self, messages, model=None):
+        for word in self.reply.split(" "):
+            yield word + " "
+
+
+@pytest.fixture()
+def runtime_with_fake(app_client: TestClient):
+    from gayb.runtime import get_runtime
+
+    rt = get_runtime()
+    original = dict(rt.providers)
+    rt.providers["fake"] = FakeProvider()
+    yield rt
+    rt.providers.clear()
+    rt.providers.update(original)

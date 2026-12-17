@@ -76,6 +76,12 @@ class ConversationStore:
             (title, _now(), conversation_id),
         )
 
+    def set_summary(self, conversation_id: str, summary: str) -> None:
+        self.db.execute(
+            "UPDATE conversations SET summary = ?, updated_at = ? WHERE id = ?",
+            (summary, _now(), conversation_id),
+        )
+
     def delete(self, conversation_id: str) -> bool:
         cur = self.db.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
         return cur.rowcount > 0

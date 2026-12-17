@@ -10,6 +10,7 @@ interface ChatPanelProps {
   onConversationCreated: (id: string) => void;
   onSpeak?: (text: string) => void;
   pendingMessage?: { text: string; nonce: number } | null;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 interface Bubble extends Message {
@@ -30,7 +31,7 @@ const STATE_LABEL: Record<string, string> = {
   idle: "Prêt",
 };
 
-export function ChatPanel({ conversationId, onConversationCreated, onSpeak, pendingMessage }: ChatPanelProps) {
+export function ChatPanel({ conversationId, onConversationCreated, onSpeak, pendingMessage, onBusyChange }: ChatPanelProps) {
   const { state, dispatch } = useApp();
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [input, setInput] = useState("");
@@ -57,6 +58,7 @@ export function ChatPanel({ conversationId, onConversationCreated, onSpeak, pend
     busyRef.current = true;
     setError(null);
     setBusy(true);
+    onBusyChange?.(true);
     setInput("");
 
     let convId = conversationId;
@@ -118,6 +120,7 @@ export function ChatPanel({ conversationId, onConversationCreated, onSpeak, pend
     } finally {
       busyRef.current = false;
       setBusy(false);
+      onBusyChange?.(false);
       setTimeout(() => dispatch({ type: "setAvatarState", state: state.avatarState === "error" ? "error" : "idle" }), 2500);
     }
   };

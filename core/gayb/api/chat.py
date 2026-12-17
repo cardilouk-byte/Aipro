@@ -76,6 +76,29 @@ async def rename_conversation(conversation_id: str, title: str):
     return {"ok": True}
 
 
+@router.post("/conversations/{conversation_id}/summary")
+async def summarize_conversation(conversation_id: str):
+    rt = get_runtime()
+    conv = rt.conversations.get(conversation_id)
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversation introuvable.")
+    messages = rt.conversations.messages(conversation_id)
+    transcript = "\n".join(
+        f"{'Utilisateur' if m['role'] == 'user' else 'GAYB'} : {m['content']}"
+        for m in messages
+        if m["role"] in ("user", "assistant")
+    )
+    if len(transcript.strip()) < 40:
+        raise HTTPException(status_code=422, detail="Conversation trop courte pour être résumée.")
+    try:
+        summary, provider = await rt.orchestrator.summarize_text(transcript[:20_000])
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    rt.conversations.set_summary(conversation_id, summary)
+    rt.audit.log("conversation_summary", conversation_id)
+    return {"conversation_id": conversation_id, "summary": summary, "provider": provider}
+
+
 @router.delete("/conversations/{conversation_id}")
 async def delete_conversation(conversation_id: str):
     ok = get_runtime().conversations.delete(conversation_id)

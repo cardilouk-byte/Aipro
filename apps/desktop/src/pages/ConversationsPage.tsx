@@ -1,12 +1,14 @@
 /** Historique conversationnel persistant (Partie 4.1). */
 
 import { useCallback, useEffect, useState } from "react";
-import { deleteConversation, getConversation, listConversations } from "../api/client";
+import { deleteConversation, getConversation, listConversations, summarizeConversation } from "../api/client";
 import type { Conversation, Message } from "../api/types";
 
 export function ConversationsPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [openMessages, setOpenMessages] = useState<Record<string, Message[]>>({});
+  const [summaries, setSummaries] = useState<Record<string, string>>({});
+  const [summarizing, setSummarizing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -39,6 +41,19 @@ export function ConversationsPage() {
     }
   };
 
+  const summarize = async (id: string) => {
+    setSummarizing(id);
+    setError(null);
+    try {
+      const result = await summarizeConversation(id);
+      setSummaries((prev) => ({ ...prev, [id]: result.summary }));
+    } catch (exc) {
+      setError(String(exc).slice(0, 300));
+    } finally {
+      setSummarizing(null);
+    }
+  };
+
   const remove = async (id: string) => {
     try {
       await deleteConversation(id);
@@ -66,10 +81,19 @@ export function ConversationsPage() {
                 <span className="muted">
                   {conversation.message_count ?? 0} messages · {new Date(conversation.updated_at).toLocaleString("fr-FR")}
                 </span>
+                <button type="button" className="btn" onClick={() => void summarize(conversation.id)} disabled={summarizing === conversation.id}>
+                  {summarizing === conversation.id ? "Résumé…" : "Résumer"}
+                </button>
                 <button type="button" className="btn danger" onClick={() => void remove(conversation.id)}>
                   Supprimer
                 </button>
               </div>
+              {(summaries[conversation.id] || conversation.summary) && (
+                <div className="memory-results">
+                  <strong>Résumé</strong>
+                  <p style={{ whiteSpace: "pre-wrap" }}>{summaries[conversation.id] ?? conversation.summary}</p>
+                </div>
+              )}
               {openMessages[conversation.id] && (
                 <div className="conv-messages">
                   {openMessages[conversation.id].map((message) => (

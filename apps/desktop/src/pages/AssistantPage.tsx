@@ -1,7 +1,8 @@
 /** Assistant : avatar + conversation + voix (micro, lecture vocale, lipsync audio réel). */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AvatarEngine } from "../avatar/engine";
+import { ContinuousListener } from "../audio/continuous";
 import { WavRecorder } from "../audio/recorder";
 import { speakText, transcribeAudio, voiceStatus, type SpeakResult } from "../api/client";
 import { AvatarCanvas } from "../components/AvatarCanvas";
@@ -16,10 +17,14 @@ export function AssistantPage() {
   const [voiceReady, setVoiceReady] = useState<{ stt: boolean; tts: boolean } | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  const [continuous, setContinuous] = useState(() => localStorage.getItem("gayb_continuous") === "1");
+  const [busy, setBusy] = useState(false);
   const engineRef = useRef<AvatarEngine | null>(null);
   const recorderRef = useRef<WavRecorder | null>(null);
+  const listenerRef = useRef<ContinuousListener | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastSpeakRef = useRef<SpeakResult | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     void voiceStatus()
@@ -27,8 +32,51 @@ export function AssistantPage() {
       .catch(() => setVoiceReady({ stt: false, tts: false }));
     return () => {
       lastSpeakRef.current?.revoke();
+      void listenerRef.current?.stop();
     };
   }, []);
+
+  const transcribeUtterance = useCallback(async (blob: Blob) => {
+    if (busyRef.current) return;
+    setVoiceError(null);
+    try {
+      const result = await transcribeAudio(blob);
+      if (result.text.trim()) {
+        setPendingMessage({ text: result.text.trim(), nonce: Date.now() });
+      }
+    } catch (exc) {
+      setVoiceError(String(exc).slice(0, 250));
+    }
+  }, []);
+
+  // ---- Mode conversation continue (exigence 5.4) ----
+
+  useEffect(() => {
+    if (!continuous || !voiceReady?.stt) {
+      if (listenerRef.current && !continuous) {
+        const listener = listenerRef.current;
+        listenerRef.current = null;
+        void listener.stop();
+      }
+      return;
+    }
+    const listener =
+      listenerRef.current ??
+      new ContinuousListener({
+        onUtterance: (blob) => void transcribeUtterance(blob),
+        onError: (error) => setVoiceError(error.message.slice(0, 250)),
+      });
+    listenerRef.current = listener;
+    const shouldListen = !busy && !speaking && !recording;
+    listener.setPaused(!shouldListen);
+    if (!listener.active) {
+      listener.start().catch((exc) => setVoiceError(`Micro indisponible : ${String(exc).slice(0, 200)}`));
+    }
+  }, [continuous, voiceReady, busy, speaking, recording, transcribeUtterance]);
+
+  useEffect(() => {
+    localStorage.setItem("gayb_continuous", continuous ? "1" : "0");
+  }, [continuous]);
 
   const toggleMic = async () => {
     setVoiceError(null);
@@ -140,12 +188,21 @@ export function AssistantPage() {
             >
               Nouvelle conversation
             </button>
+            <button
+              type="button"
+              className={continuous ? "btn primary" : "btn"}
+              onClick={() => setContinuous((prev) => !prev)}
+              title="GAYB vous écoute en continu et répond dès que vous avez fini de parler"
+            >
+              {continuous ? "● Conversation continue : ON" : "○ Conversation continue : OFF"}
+            </button>
           </div>
           <ChatPanel
             conversationId={conversationId}
             onConversationCreated={setConversationId}
             onSpeak={(text) => void handleSpeak(text)}
             pendingMessage={pendingMessage}
+            onBusyChange={setBusy}
           />
         </div>
       </div>

@@ -10,6 +10,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS conversations (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL DEFAULT 'Nouvelle conversation',
+    summary TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -109,6 +110,11 @@ class Database:
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.executescript(SCHEMA)
+        try:
+            self._conn.execute("ALTER TABLE conversations ADD COLUMN summary TEXT")
+            self._conn.commit()
+        except sqlite3.OperationalError:
+            pass
         self._conn.commit()
 
     def execute(self, sql: str, params: tuple | dict = ()) -> sqlite3.Cursor:

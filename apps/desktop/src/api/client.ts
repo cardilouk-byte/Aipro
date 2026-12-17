@@ -88,6 +88,12 @@ export function deleteConversation(id: string): Promise<{ ok: boolean }> {
   return jsonFetch(`/chat/conversations/${id}`, { method: "DELETE" });
 }
 
+export function summarizeConversation(
+  id: string
+): Promise<{ conversation_id: string; summary: string; provider: string }> {
+  return jsonFetch(`/chat/conversations/${id}/summary`, { method: "POST" });
+}
+
 // ---- Mémoire ----
 
 export function listMemory(category?: string): Promise<{ memories: MemoryEntry[] }> {
