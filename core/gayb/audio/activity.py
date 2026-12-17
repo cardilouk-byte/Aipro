@@ -6,8 +6,6 @@ Le frontend l'utilise via l'analyse locale du flux MediaRecorder.
 
 from __future__ import annotations
 
-import audioop  # noqa: F401 — conservé pour compat ; implémentation : wav_amplitude_envelope
-
 from gayb.audio.tts import wav_amplitude_envelope
 
 

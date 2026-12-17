@@ -18,7 +18,7 @@ _ledger: Ledger | None = None
 def get_ledger() -> Ledger:
     global _ledger
     if _ledger is None:
-        _ledger = Ledger()
+        _ledger = Ledger(db=get_runtime().db)
     return _ledger
 
 
@@ -102,6 +102,7 @@ async def balance_sheet():
 async def add_account(account: AccountIn):
     try:
         get_ledger().add_account(account.number, account.name, account.category)
+        get_runtime().audit.log("accounting_account_add", f"{account.number} {account.name}")
     except AccountingError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"ok": True, "chart_size": len(get_ledger().chart)}
@@ -110,7 +111,7 @@ async def add_account(account: AccountIn):
 @router.post("/rates")
 async def set_rate(rate: RateIn):
     try:
-        get_ledger().rates.set_rate(rate.code, rate.htg_per_unit)
+        get_ledger().set_rate(rate.code, rate.htg_per_unit)
     except AccountingError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     get_runtime().audit.log("accounting_rate", f"{rate.code}={rate.htg_per_unit}")

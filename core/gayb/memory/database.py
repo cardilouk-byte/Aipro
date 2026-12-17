@@ -68,6 +68,33 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS journal_entries (
+    id TEXT PRIMARY KEY,
+    entry_date TEXT NOT NULL,
+    reference TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    narrative TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_entries(entry_date);
+CREATE TABLE IF NOT EXISTS journal_lines (
+    id TEXT PRIMARY KEY,
+    entry_id TEXT NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
+    account TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    debit TEXT NOT NULL DEFAULT '0',
+    credit TEXT NOT NULL DEFAULT '0'
+);
+CREATE INDEX IF NOT EXISTS idx_journal_lines_entry ON journal_lines(entry_id);
+CREATE TABLE IF NOT EXISTS accounting_chart (
+    number TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS accounting_rates (
+    code TEXT PRIMARY KEY,
+    htg_per_unit TEXT NOT NULL
+);
 """
 
 

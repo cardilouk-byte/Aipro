@@ -7,6 +7,7 @@ taux explicites, et chaque résultat expose ses formules.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -162,12 +163,86 @@ class JournalEntry:
 
 
 class Ledger:
-    """Journal + grand livre + balance, en mémoire (persistance via l'API)."""
+    """Journal + grand livre + balance, **persistés en SQLite**.
 
-    def __init__(self, chart: dict[str, tuple[str, str]] | None = None, rates: ExchangeRates | None = None):
+    Chaque écriture, compte ajouté et taux de change survit au redémarrage de
+    GAYB CORE : la comptabilité fait partie de la mémoire persistante.
+    """
+
+    def __init__(
+        self,
+        db=None,
+        chart: dict[str, tuple[str, str]] | None = None,
+        rates: ExchangeRates | None = None,
+    ):
+        self.db = db
         self.chart = dict(chart or DEFAULT_CHART)
         self.rates = rates or ExchangeRates()
         self.entries: list[JournalEntry] = []
+        if db is not None:
+            self._load_chart()
+            self._load_rates()
+            self._load_entries()
+
+    # ---- Persistance ----
+
+    def _load_chart(self) -> None:
+        assert self.db is not None
+        for row in self.db.query("SELECT * FROM accounting_chart"):
+            self.chart[row["number"]] = (row["name"], row["category"])
+
+    def _load_rates(self) -> None:
+        assert self.db is not None
+        for row in self.db.query("SELECT * FROM accounting_rates"):
+            self.rates.rates[row["code"]] = Decimal(row["htg_per_unit"])
+
+    def _load_entries(self) -> None:
+        assert self.db is not None
+        self.entries = []
+        for row in self.db.query("SELECT * FROM journal_entries ORDER BY created_at, id"):
+            lines = [
+                JournalLine(
+                    account=line["account"],
+                    label=line["label"],
+                    debit=Decimal(line["debit"]),
+                    credit=Decimal(line["credit"]),
+                )
+                for line in self.db.query(
+                    "SELECT * FROM journal_lines WHERE entry_id = ?", (row["id"],)
+                )
+            ]
+            self.entries.append(
+                JournalEntry(
+                    date=row["entry_date"],
+                    reference=row["reference"],
+                    currency=row["currency"],
+                    narrative=row["narrative"],
+                    lines=lines,
+                    created_at=row["created_at"],
+                )
+            )
+
+    def _persist_entry(self, entry: JournalEntry) -> None:
+        assert self.db is not None
+        entry_id = uuid.uuid4().hex
+        self.db.execute(
+            "INSERT INTO journal_entries (id, entry_date, reference, currency, narrative, created_at)"
+            " VALUES (?,?,?,?,?,?)",
+            (entry_id, entry.date, entry.reference, entry.currency, entry.narrative, entry.created_at),
+        )
+        for line in entry.lines:
+            self.db.execute(
+                "INSERT INTO journal_lines (id, entry_id, account, label, debit, credit)"
+                " VALUES (?,?,?,?,?,?)",
+                (
+                    uuid.uuid4().hex,
+                    entry_id,
+                    line.account,
+                    line.label,
+                    str(line.debit),
+                    str(line.credit),
+                ),
+            )
 
     def add_account(self, number: str, name: str, category: str) -> None:
         if category not in BALANCE_SHEET_CLASSES | INCOME_CLASSES:
@@ -176,6 +251,21 @@ class Ledger:
                 f"{', '.join(sorted(BALANCE_SHEET_CLASSES | INCOME_CLASSES))}"
             )
         self.chart[number] = (name, category)
+        if self.db is not None:
+            self.db.execute(
+                "INSERT INTO accounting_chart (number, name, category) VALUES (?,?,?)"
+                " ON CONFLICT(number) DO UPDATE SET name = excluded.name, category = excluded.category",
+                (number, name, category),
+            )
+
+    def set_rate(self, code: str, htg_per_unit: str | Decimal) -> None:
+        self.rates.set_rate(code, htg_per_unit)
+        if self.db is not None:
+            self.db.execute(
+                "INSERT INTO accounting_rates (code, htg_per_unit) VALUES (?,?)"
+                " ON CONFLICT(code) DO UPDATE SET htg_per_unit = excluded.htg_per_unit",
+                (code, str(self.rates.rates[code])),
+            )
 
     def post(self, entry: JournalEntry) -> JournalEntry:
         for line in entry.lines:
@@ -184,6 +274,8 @@ class Ledger:
                     f"Compte {line.account} inconnu du plan comptable. Ajoutez-le d'abord (add_account)."
                 )
         self.entries.append(entry)
+        if self.db is not None:
+            self._persist_entry(entry)
         return entry
 
     def general_ledger(self, account: str) -> dict:
