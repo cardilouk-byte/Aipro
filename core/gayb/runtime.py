@@ -14,6 +14,7 @@ from gayb.intelligence.providers.ollama import OllamaProvider
 from gayb.memory.conversations import ConversationStore
 from gayb.memory.database import Database
 from gayb.memory.structured import StructuredMemory
+from gayb.memory.tasks import TaskStore
 from gayb.memory.vector_store import VectorStore
 from gayb.security.audit import AuditLog
 
@@ -31,6 +32,7 @@ class Runtime:
     settings: SettingsReader
     conversations: ConversationStore
     memory: StructuredMemory
+    tasks: TaskStore
     vectors: VectorStore
     audit: AuditLog
     providers: dict[str, Provider]
@@ -44,6 +46,7 @@ def build_runtime() -> Runtime:
 
     conversations = ConversationStore(db)
     memory = StructuredMemory(db)
+    tasks = TaskStore(db)
     vectors = VectorStore(db)
     audit = AuditLog(db)
 
@@ -82,7 +85,7 @@ def build_runtime() -> Runtime:
     )
 
     orchestrator = Orchestrator(providers, conversations, vectors, audit, settings)
-    return Runtime(db, settings, conversations, memory, vectors, audit, providers, orchestrator)
+    return Runtime(db, settings, conversations, memory, tasks, vectors, audit, providers, orchestrator)
 
 
 runtime: Runtime | None = None

@@ -14,6 +14,8 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "vision", label: "Vision", hint: "Caméra et analyse d'images locale" },
   { key: "search", label: "Recherche", hint: "Recherche Internet avec sources" },
   { key: "accounting", label: "Comptabilité", hint: "Écritures, balance, états (HTG/USD/EUR)" },
+  { key: "projects", label: "Projets", hint: "Tâches et suivi des travaux" },
+  { key: "tools", label: "Outils", hint: "Calculatrice exacte, état des moteurs" },
   { key: "files", label: "Fichiers", hint: "Zone autorisée, permissions" },
   { key: "models", label: "Modèles IA", hint: "Moteurs locaux et cloud" },
   { key: "settings", label: "Paramètres", hint: "Fournisseurs et routage" },

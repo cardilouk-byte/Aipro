@@ -345,3 +345,31 @@ export function fsRoot(): Promise<{ root: string }> {
 export function calculateExpression(expression: string): Promise<{ result_str: string; expression: string }> {
   return jsonFetch("/tools/calculate", { method: "POST", body: JSON.stringify({ expression }) });
 }
+
+// ---- Tâches / projets (phase 6, Partie 8.3) ----
+
+export interface Task {
+  id: string;
+  title: string;
+  status: "open" | "in_progress" | "blocked" | "done" | "cancelled";
+  due_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listTasks(status?: string): Promise<{ tasks: Task[] }> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return jsonFetch(`/tasks${query}`);
+}
+
+export function createTask(title: string, dueAt?: string): Promise<Task> {
+  return jsonFetch("/tasks", { method: "POST", body: JSON.stringify({ title, due_at: dueAt || null }) });
+}
+
+export function updateTask(id: string, update: { status?: string; due_at?: string | null }): Promise<Task> {
+  return jsonFetch(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify(update) });
+}
+
+export function deleteTask(id: string): Promise<{ ok: boolean }> {
+  return jsonFetch(`/tasks/${id}`, { method: "DELETE" });
+}

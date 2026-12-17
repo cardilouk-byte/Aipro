@@ -12,6 +12,8 @@ import { ModelsPage } from "./pages/ModelsPage";
 import { SearchPage } from "./pages/SearchPage";
 import { SecurityPage } from "./pages/SecurityPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { ProjectsPage } from "./pages/ProjectsPage";
+import { ToolsPage } from "./pages/ToolsPage";
 import { VisionPage } from "./pages/VisionPage";
 import { AppProvider, useApp } from "./state/appState";
 
@@ -30,6 +32,8 @@ function Shell() {
         {page === "vision" && <VisionPage />}
         {page === "search" && <SearchPage />}
         {page === "accounting" && <AccountingPage />}
+        {page === "projects" && <ProjectsPage />}
+        {page === "tools" && <ToolsPage />}
         {page === "files" && <FilesPage />}
         {page === "models" && <ModelsPage />}
         {page === "settings" && <SettingsPage />}

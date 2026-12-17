@@ -16,6 +16,7 @@ from gayb.api import (
     memory_api,
     models_api,
     system_api,
+    tasks_api,
     tools_api,
     vision_api,
     voice_api,
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(accounting_api.router)
     app.include_router(voice_api.router)
     app.include_router(vision_api.router)
+    app.include_router(tasks_api.router)
     app.include_router(web_api.router)
 
     @app.on_event("startup")
